@@ -84,8 +84,10 @@ def bank_server(host_key, user_key):
                     transport.set_subsystem_handler('sftp', paramiko.SFTPServer, BankFiles)
                     transport.start_server(server=server)
                     stopped.wait(10)
-            except EOFError:
-                pass  # The client closes immediately when it rejects the server key.
+            except (EOFError, ConnectionResetError):
+                # The client hangs up as soon as it rejects the server key. Depending on timing,
+                # the server sees that as a clean close or as a reset; neither is a server fault.
+                pass
             except (OSError, paramiko.SSHException) as error:
                 errors.append(error)
 
